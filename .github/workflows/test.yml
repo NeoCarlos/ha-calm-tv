@@ -1,5 +1,6 @@
-# Type-checks the app and drives the demo with the remote (as on the TV) and with taps (as on the
-# Home Assistant dashboard); see scripts/smoke-test.mjs. A pull request that breaks either fails here.
+# Type-checks the app, drives the demo with the remote (as on the TV) and with taps (as on the
+# Home Assistant dashboard; see scripts/smoke-test.mjs), and runs Android lint (which catches calls
+# newer than minSdk). A pull request that breaks any of them fails here.
 name: Test
 
 on:
@@ -25,3 +26,20 @@ jobs:
 
       # ubuntu-latest comes with Google Chrome.
       - run: npm test
+
+  android-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # Override the macOS Homebrew JDK path in android/gradle.properties.
+      - name: Lint the Android app
+        working-directory: android
+        run: ./gradlew lintDebug -Dorg.gradle.java.home="$JAVA_HOME"

@@ -3,7 +3,9 @@ package io.github.neocarlos.hacalmtv
 import android.content.Context
 import android.util.Log
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -58,9 +60,23 @@ object ConfigFile {
         try {
             if (c.responseCode == 404) return null
             if (c.responseCode != 200) throw IllegalStateException("HTTP ${c.responseCode}")
-            return c.inputStream.use { s -> String(s.readNBytes(MAX_BYTES)) }
+            return c.inputStream.use { s -> String(readBounded(s, MAX_BYTES), Charsets.UTF_8) }
         } finally {
             c.disconnect()
         }
+    }
+
+    /** Reads up to [maxBytes] from [input]. Avoids InputStream.readNBytes, which needs Android 13 (API 33). */
+    private fun readBounded(input: InputStream, maxBytes: Int): ByteArray {
+        val out = ByteArrayOutputStream()
+        val buf = ByteArray(8 * 1024)
+        var remaining = maxBytes
+        while (remaining > 0) {
+            val n = input.read(buf, 0, minOf(buf.size, remaining))
+            if (n < 0) break
+            out.write(buf, 0, n)
+            remaining -= n
+        }
+        return out.toByteArray()
     }
 }
